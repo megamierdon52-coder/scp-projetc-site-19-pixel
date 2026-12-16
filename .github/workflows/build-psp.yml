@@ -4,7 +4,8 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'SCP_Pixel_Breach_PSP.zip'
+      - 'src/**'
+      - 'Makefile'
       - '.github/workflows/build-psp.yml'
 
 permissions:
@@ -19,7 +20,7 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential cmake pkgconf libreadline8 libusb-0.1 libgpgme11 libarchive-tools fakeroot wget unzip
+          sudo apt-get install -y build-essential cmake pkgconf libreadline8 libusb-0.1 libgpgme11 libarchive-tools fakeroot wget
       - name: Install PSPDEV
         run: |
           curl -fL --retry 3 https://github.com/pspdev/pspdev/releases/latest/download/pspdev-ubuntu-latest-x86_64.tar.gz -o "$RUNNER_TEMP/pspdev.tar.gz"
@@ -29,8 +30,6 @@ jobs:
           echo "$RUNNER_TEMP/pspdev/bin" >> "$GITHUB_PATH"
       - name: Build EBOOT.PBP
         run: |
-          unzip -q SCP_Pixel_Breach_PSP.zip
-          cd SCP_Pixel_Breach_PSP
           psp-config --pspdev-path
           make clean || true
           make
