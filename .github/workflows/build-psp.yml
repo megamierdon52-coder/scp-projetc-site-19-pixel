@@ -1,0 +1,46 @@
+name: Build SCP Pixel Breach PSP
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'SCP_Pixel_Breach_PSP.zip'
+      - '.github/workflows/build-psp.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake pkgconf libreadline8 libusb-0.1 libgpgme11 libarchive-tools fakeroot wget unzip
+      - name: Install PSPDEV
+        run: |
+          curl -fL --retry 3 https://github.com/pspdev/pspdev/releases/latest/download/pspdev-ubuntu-latest-x86_64.tar.gz -o "$RUNNER_TEMP/pspdev.tar.gz"
+          mkdir -p "$RUNNER_TEMP/pspdev"
+          tar -xzf "$RUNNER_TEMP/pspdev.tar.gz" -C "$RUNNER_TEMP/pspdev" --strip-components=1
+          echo "PSPDEV=$RUNNER_TEMP/pspdev" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/pspdev/bin" >> "$GITHUB_PATH"
+      - name: Build EBOOT.PBP
+        run: |
+          unzip -q SCP_Pixel_Breach_PSP.zip
+          cd SCP_Pixel_Breach_PSP
+          psp-config --pspdev-path
+          make clean || true
+          make
+          test -s EBOOT.PBP
+          mkdir -p "$GITHUB_WORKSPACE/output/PSP/GAME/SCPPIXEL"
+          cp EBOOT.PBP "$GITHUB_WORKSPACE/output/PSP/GAME/SCPPIXEL/EBOOT.PBP"
+      - name: Upload PPSSPP homebrew
+        uses: actions/upload-artifact@v4
+        with:
+          name: SCP-Pixel-Breach-PSP-EBOOT
+          path: output/PSP/GAME/SCPPIXEL/EBOOT.PBP
+          if-no-files-found: error
+          retention-days: 14
